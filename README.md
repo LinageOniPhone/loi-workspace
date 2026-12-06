@@ -20,7 +20,7 @@ same LineageOS vendor image and kernel.
 git clone --recurse-submodules https://github.com/LinageOniPhone/loi-workspace
 cd loi-workspace
 cargo install --locked --path loi-cli/crates/loi-cli
-loi build                                   # everything: kernel, firmware, vendor, LineageOS 24, images, boot
+loi build                                   # everything: kernel, firmware, vendor, recovery, LineageOS 24, images, boot
 loi build --only images --only boot --gsi ~/Downloads/some-gsi.img.xz   # boot a GSI instead
 loi build --only kernel                     # just the kernel
 ```
@@ -28,7 +28,8 @@ loi build --only kernel                     # just the kernel
 Host requirements:
 
 - **Kernel:** `clang lld llvm bc bison flex dtc pahole libelf openssl`.
-- **Firmware:** the Orchard tools launcher (`orchard`) on `PATH`; the step downloads the iPhone X IPSW.
+- **Firmware and recovery:** the `orchard` command on `PATH` (OrchardLinux/tools); firmware downloads parts of the iPhone X IPSW, recovery downloads Orchard's RAM kernel and tools.
+- **Recovery:** `rustup target add aarch64-unknown-linux-musl` (loi-agent is linked with rustc's lld).
 - **LineageOS:** `repo` and the [LineageOS build dependencies](https://wiki.lineageos.org/emulator), plus about 300 GB free for `lineage/` (configured in `[lineage]` of `loi-workspace.toml`).
 
 `loi build` jobs:
@@ -38,6 +39,7 @@ cargo build loi-kbuild, loi-vendor-pack   (one shared target/ dir)
 ├── kernel     loi-kbuild build (make -jN)                  -> out/kernel/artifacts/
 ├── d22        firmware -> vendor stage                     -> out/d22/{firmware,vendor}/
 ├── d221       firmware -> vendor stage                     -> out/d221/{firmware,vendor}/
+├── recovery   loi-agent (aarch64 musl) + orchard build     -> out/recovery/payload/
 └── lineage    repo sync + lunch lineage_<board>-cp2a-userdebug + m
                                                              -> out/<board>/lineage/{system,vendor,ramdisk}.img
 then, per board, in parallel:
@@ -59,6 +61,16 @@ system image and unpacks it to `out/<board>/images/system.img`.
 
 Each job writes to `out/logs/<job>.log`.
 Firmware bundles are private Apple data: never commit or publish `out/*/firmware`.
+
+## Installing on the phone
+
+```sh
+loi install --board d221    # boots out/recovery/payload with orchard run, partitions free space, writes vendor + system + boot entry
+loi launch                  # orchard launch: DFU -> m1n1 -> the default entry
+loi install --board d221 --dry-run disk.json   # simulate against a `loi-agent inspect` snapshot
+```
+
+See loi-cli's README for what `install` checks before and after each write.
 
 ## Updating components
 
