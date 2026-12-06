@@ -11,3 +11,17 @@ orchard = "orchard"
 [build]
 out = "out"
 boards = ["d22", "d221"]
+# Android 17 init_boot.img (or boot.img / bare ramdisk) with first-stage init.
+# Needed for out/<board>/boot/initrd; also settable with `loi build --generic-ramdisk`.
+# generic_ramdisk = "inputs/init_boot.img"
+
+# LineageOS 24 source build of lineage_d22 / lineage_d221. Its vendor.img (HALs,
+# SELinux policy, VINTF) is what both LineageOS and any GSI boot on. The tree
+# needs roughly 300 GB (sources + out/).
+[lineage]
+tree = "lineage"
+manifest = "https://github.com/LineageOS/android.git"
+branch = "lineage-24.0"
+release = "cp2a"
+variant = "userdebug"
+remote = "https://github.com/LinageOniPhone/"

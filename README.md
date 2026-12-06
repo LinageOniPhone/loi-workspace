@@ -13,33 +13,52 @@ CLI builds all of them in parallel.
 
 ## Build
 
+LineageOS 24 is the primary system. Any Android GSI can boot instead, on the
+same LineageOS vendor image and kernel.
+
 ```sh
 git clone --recurse-submodules https://github.com/LinageOniPhone/loi-workspace
 cd loi-workspace
 cargo install --locked --path loi-cli/crates/loi-cli
-loi build                      # kernel + firmware + vendor for d22 and d221
-loi build --only kernel        # just the kernel
-loi build --board d221 --only firmware --only vendor
+loi build                                   # everything: kernel, firmware, vendor, LineageOS 24, images, boot
+loi build --only images --only boot --gsi ~/Downloads/some-gsi.img.xz   # boot a GSI instead
+loi build --only kernel                     # just the kernel
 ```
 
-Host packages for the kernel: `clang lld llvm bc bison flex dtc pahole libelf openssl`.
-The firmware step also needs the Orchard tools launcher (`orchard`) on `PATH`
-and downloads the iPhone X IPSW.
+Host requirements:
+
+- **Kernel:** `clang lld llvm bc bison flex dtc pahole libelf openssl`.
+- **Firmware:** the Orchard tools launcher (`orchard`) on `PATH`; the step downloads the iPhone X IPSW.
+- **LineageOS:** `repo` and the [LineageOS build dependencies](https://wiki.lineageos.org/emulator), plus about 300 GB free for `lineage/` (configured in `[lineage]` of `loi-workspace.toml`).
 
 `loi build` jobs:
 
 ```text
 cargo build loi-kbuild, loi-vendor-pack   (one shared target/ dir)
-├── kernel        loi-kbuild build (make -jN)           -> out/kernel/artifacts/
-├── d22           firmware -> vendor stage              -> out/d22/{firmware,vendor}/
-└── d221          firmware -> vendor stage              -> out/d221/{firmware,vendor}/
+├── kernel     loi-kbuild build (make -jN)                  -> out/kernel/artifacts/
+├── d22        firmware -> vendor stage                     -> out/d22/{firmware,vendor}/
+├── d221       firmware -> vendor stage                     -> out/d221/{firmware,vendor}/
+└── lineage    repo sync + lunch lineage_<board>-cp2a-userdebug + m
+                                                             -> out/<board>/lineage/{system,vendor,ramdisk}.img
+then, per board, in parallel:
+    <board>-images   system.img (LineageOS, or --gsi) + vendor.img, raw  -> out/<board>/images/
+    <board>-boot     linux + DTB + initrd (first-stage init + vendor ramdisk) -> out/<board>/boot/
 ```
 
-The three jobs run at the same time. Each job writes to `out/logs/<job>.log`.
-Firmware bundles are private Apple data: never commit or publish `out/*/firmware`.
+The lineage job adds `loi-device-d22` and `loi-vendor-a11` to the LineageOS tree
+through `.repo/local_manifests/loi.xml`, pinned to this workspace's submodule
+commits, so push component changes before building LineageOS.
 
-The Android system image itself comes from a LineageOS 24 / Android 17 ARM64
-GSI, or from a LineageOS source tree that includes `loi-device-d22`.
+### GSIs
+
+`--gsi` accepts a raw, Android-sparse, `.xz`, `.zst` or `.zip` (with `system.img`)
+system image and unpacks it to `out/<board>/images/system.img`.
+
+- **Android version:** the GSI must be **Android 15 or newer**, because the A11 kernel uses 16 KiB pages and only Android 15+ supports them. It must also be **no older than the vendor image** (Treble rule; LineageOS 24 = Android 17). To boot an older GSI, set `[lineage].branch` to a matching LineageOS branch and rebuild the vendor.
+- **First-stage init:** by default the boot step uses the LineageOS ramdisk. For a GSI of another Android version, pass that version's `init_boot.img` with `--generic-ramdisk`.
+
+Each job writes to `out/logs/<job>.log`.
+Firmware bundles are private Apple data: never commit or publish `out/*/firmware`.
 
 ## Updating components
 
