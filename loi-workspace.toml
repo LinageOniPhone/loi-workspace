@@ -1,0 +1,13 @@
+# LinageOniPhone workspace: every component is a git submodule at the path below.
+# `loi build` (from loi-cli) reads this file to find them.
+[components]
+cli = "loi-cli"
+kernel = "loi-kernel-apple"
+vendor = "loi-vendor-a11"
+device = "loi-device-d22"
+# Board firmware recipes, feature evidence and the Orchard tools launcher
+orchard = "orchard"
+
+[build]
+out = "out"
+boards = ["d22", "d221"]

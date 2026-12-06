@@ -1,0 +1,15 @@
+[submodule "loi-cli"]
+	path = loi-cli
+	url = https://github.com/LinageOniPhone/loi-cli.git
+[submodule "loi-kernel-apple"]
+	path = loi-kernel-apple
+	url = https://github.com/LinageOniPhone/loi-kernel-apple.git
+[submodule "loi-vendor-a11"]
+	path = loi-vendor-a11
+	url = https://github.com/LinageOniPhone/loi-vendor-a11.git
+[submodule "loi-device-d22"]
+	path = loi-device-d22
+	url = https://github.com/LinageOniPhone/loi-device-d22.git
+[submodule "orchard"]
+	path = orchard
+	url = https://github.com/OrchardLinux/orchard.git

@@ -1,0 +1,4 @@
+# Every component's cargo build shares one target dir, so common crates
+# (clap, serde, anyhow, toml, ...) compile once for the whole workspace.
+[build]
+target-dir = "target"

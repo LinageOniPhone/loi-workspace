@@ -1,0 +1,45 @@
+name: Workspace
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install kernel toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex clang lld llvm libelf-dev libssl-dev dwarves \
+            device-tree-compiler cpio kmod
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - name: Cache kernel source
+        uses: actions/cache@v4
+        with:
+          path: out/linux
+          key: linux-${{ hashFiles('loi-kernel-apple/upstream.toml') }}
+      - name: Install loi
+        run: cargo install --locked --path loi-cli/crates/loi-cli --root "$RUNNER_TEMP/loi"
+      # Firmware needs an Apple IPSW download and stays private, so CI builds
+      # the kernel and an unpopulated vendor tree in parallel.
+      - name: loi build
+        run: "$RUNNER_TEMP/loi/bin/loi build --only kernel --only vendor"
+      - if: failure()
+        run: tail -n 100 out/logs/*.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loi-workspace-build
+          path: |
+            out/kernel/artifacts
+            out/*/vendor
