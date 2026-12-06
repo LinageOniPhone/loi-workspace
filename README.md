@@ -23,6 +23,7 @@ cargo install --locked --path loi-cli/crates/loi-cli
 loi build                                   # everything: kernel, firmware, vendor, recovery, LineageOS 24, images, boot
 loi build --only images --only boot --gsi ~/Downloads/some-gsi.img.xz   # boot a GSI instead
 loi build --only kernel                     # just the kernel
+loi build --only lineage --detach           # long builds as a systemd user service (log: out/logs/build.log)
 ```
 
 Host requirements:
