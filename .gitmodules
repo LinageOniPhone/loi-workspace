@@ -13,3 +13,6 @@
 [submodule "orchard"]
 	path = orchard
 	url = https://github.com/OrchardLinux/orchard.git
+[submodule "loi-mesa-a11"]
+	path = loi-mesa-a11
+	url = https://github.com/LinageOniPhone/loi-mesa-a11.git
