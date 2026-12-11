@@ -52,6 +52,18 @@ The lineage job adds `loi-device-d22` and `loi-vendor-a11` to the LineageOS tree
 through `.repo/local_manifests/loi.xml`, pinned to this workspace's submodule
 commits, so push component changes before building LineageOS.
 
+### Graphics
+
+The default build pairs the x-droid Mesa OpenGL ES 3.0 driver with
+`powervr-t8015.ko`. The kernel reserves 512 MiB of contiguous memory for
+display and GPU buffers. The previous 128 MiB limit could exhaust the pool
+during video playback and cause SystemUI to restart.
+
+To compare against Orchard PowerVR with Asahi Mesa, set `LOI_A11_GPU=asahi`
+for both the LineageOS image build and boot artifact build. Test each vendor
+image with the matching initrd. The 60 Hz display and x-droid rendering path
+were exercised on the GSM iPhone X (`d221`).
+
 ### GSIs
 
 `--gsi` accepts a raw, Android-sparse, `.xz`, `.zst` or `.zip` (with `system.img`)
