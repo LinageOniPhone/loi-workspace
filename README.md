@@ -85,12 +85,32 @@ have not changed.
 
 A kernel or device-tree change needs a fresh boot. For example, testing
 the Taptic Engine routing needs the new kernel and three-slot audio DTB.
-Flashing system and vendor alone cannot enable it. A tester felt the diagnostic pulses on d221 with the audio HAL paused.
-The experimental d221 vibrator HAL shares the audio service's PCM.
-The uncalibrated actuator is limited to 100 ms of requested vibration per
-2.1 seconds. Long effects are capped and rapid taps can be dropped.
-Physical diagnostic pulses are confirmed. Android effects and simultaneous
-speaker playback still need on-device verification.
+Flashing system and vendor alone cannot enable it.
+
+Haptics work on d221. The audio HAL serves `IVibrator/default`, because the
+Taptic Engine is the fourth channel of the speaker PCM. Android vibration was
+felt on hardware. Vibration during simultaneous speaker playback is not yet
+verified. The uncalibrated actuator is limited to 100 ms of vibration per
+2.1 seconds, so long effects are cut short. See the
+[haptics notes](loi-kernel-apple/experiments/haptics/README.md).
+
+### Hotfixing a running phone
+
+Test HAL and VINTF changes live over root ADB before rebuilding images.
+Bind mounts disappear on the next boot.
+
+```sh
+adb -s <iphone-ip>:5555 shell   # always pin the iPhone; other phones may be attached
+mount -o bind /data/local/tmp/loi/<binary> /apex/<apex>/bin/hw/<service>
+mount -o bind /data/local/tmp/loi/manifest.xml /vendor/etc/vintf/manifest.xml
+touch /apex/apex-info-list.xml   # servicemanager re-reads VINTF when this changes
+stop <service>; start <service>
+setprop ctl.restart zygote       # only if system_server must rediscover the HAL
+```
+
+Copy the SELinux label of the file being replaced (`chcon`) before mounting.
+**Never kill servicemanager.** It restarts every HAL, including display and
+GPU, and that hung a d221 on 2026-12-12.
 
 ### Update system and vendor together
 
