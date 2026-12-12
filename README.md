@@ -86,7 +86,11 @@ have not changed.
 A kernel or device-tree change needs a fresh boot. For example, testing
 the Taptic Engine routing needs the new kernel and three-slot audio DTB.
 Flashing system and vendor alone cannot enable it. A tester felt the diagnostic pulses on d221 with the audio HAL paused.
-Android app and keyboard vibration still require a vibrator HAL.
+The experimental d221 vibrator HAL shares the audio service's PCM.
+The uncalibrated actuator is limited to 100 ms of requested vibration per
+2.1 seconds. Long effects are capped and rapid taps can be dropped.
+Physical diagnostic pulses are confirmed. Android effects and simultaneous
+speaker playback still need on-device verification.
 
 ### Update system and vendor together
 
