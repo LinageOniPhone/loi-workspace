@@ -85,8 +85,8 @@ have not changed.
 
 A kernel or device-tree change needs a fresh boot. For example, testing
 the Taptic Engine routing needs the new kernel and three-slot audio DTB.
-Flashing system and vendor alone cannot enable it. The diagnostic path
-is experimental and Android vibration support is still pending.
+Flashing system and vendor alone cannot enable it. A tester felt the diagnostic pulses on d221 with the audio HAL paused.
+Android app and keyboard vibration still require a vibrator HAL.
 
 ### Update system and vendor together
 
