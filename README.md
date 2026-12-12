@@ -75,11 +75,57 @@ system image and unpacks it to `out/<board>/images/system.img`.
 Each job writes to `out/logs/<job>.log`.
 Firmware bundles are private Apple data: never commit or publish `out/*/firmware`.
 
-## Installing on the phone
+## Updating an existing iPhone X (d221)
+
+You can test audio routing, HAL replacements and brightness overlays live
+with root ADB. Temporary bind mounts disappear on reboot. To verify that
+the defaults work without those overrides, update the affected images and
+boot Android again. Reuse matching, verified build outputs if the sources
+have not changed.
+
+A kernel or device-tree change needs a fresh boot. For example, testing
+the Taptic Engine routing needs the new kernel and three-slot audio DTB.
+Flashing system and vendor alone cannot enable it. The diagnostic path
+is experimental and Android vibration support is still pending.
+
+### Update system and vendor together
+
+1. Back up important data. Keep the phone's own `out/d221/install-record.json`
+   and matching `out/d221/boot/` files. Check that `system.img` and
+   `vendor.img` under `out/d221/images/` fit the existing partitions.
+2. Cold-boot the storage-capable recovery from `out/recovery/payload/`.
+   The current multicore A11 Android kernel cannot warm-restart into it.
+   The [RAM restart experiment](loi-kernel-apple/experiments/warm-restart/README.md)
+   has no storage access. Never write the mounted Android partitions.
+3. Once the recovery agent is running and the target partitions are
+   unmounted, run this from the workspace root. **This writes both images
+   immediately.** It leaves APFS, GPT, userdata and the boot partition alone.
+
+   ```sh
+   loi install --board d221 --no-boot --update-system --update-vendor
+   ```
+
+4. After both writes verify, start a separate Android boot with the matching
+   host kernel, initrd and DTB. Recovery cannot warm-restart into Android.
+
+   ```sh
+   loi launch --board d221 --usb-console
+   ```
+
+   Check `out/d221/last-boot.log`. Identify the serial port by USB ID
+   `05ac:4144`. Test system sounds, microphone capture and minimum brightness
+   before applying any temporary overrides. Verify stereo playback before
+   running the [haptics checks](loi-kernel-apple/experiments/haptics/README.md).
+
+### First installation only
+
+Plain `loi install` plans a new partition layout. The current `--dry-run`
+also simulates first installation even when update flags are supplied.
+Do not use it to validate an in-place update.
 
 ```sh
 loi install --board d221    # boots out/recovery/payload with orchard run, partitions free space, writes vendor + system + boot entry
-loi launch                  # orchard launch: DFU -> m1n1 -> the default entry
+loi launch --board d221 --usb-console
 loi install --board d221 --dry-run disk.json   # simulate against a `loi-agent inspect` snapshot
 ```
 
